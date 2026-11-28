@@ -1,7 +1,24 @@
+import json
+
 from ai.AI_models.AI_Model import OllamaModel
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 
 app = FastAPI()
+
+origins = [
+    "http://localhost:8080",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/")
 def read_root():
@@ -9,7 +26,37 @@ def read_root():
 
 llm = OllamaModel(model_name="gemma4:e2b")
 
-@app.post("/generate/")
-async def generate():
-    for chunk in llm.generate(prompt="Count to 10"):
+class GenerationRequest(BaseModel):
+    prompt: str
+
+@app.post("/generate/", response_class=StreamingResponse)
+async def generate(req: GenerationRequest):
+    for chunk in llm.generate(prompt=req.prompt):
         yield chunk
+
+class QuizRequest(BaseModel):
+    topic: str
+
+@app.post("/quiz/", response_class=StreamingResponse)
+async def generate(req: QuizRequest):
+    running_string = ""
+    for chunk in llm.generate(prompt=req.topic, options=
+    {
+        "system": 
+        """
+        You are a language teacher.
+        Generate a 6 question quiz on the topic provided by the user.
+        Each question should have 4 options, with one correct answer.
+        IMPORTANT: Each option should be unqiue and not repeated across questions.
+        Do not use markdown formatting in your response.
+        Give your response in the following JSONL format: 
+        {\"question\": string, \"options\": string[], \"correct_answer\": string}
+        """
+    }):
+        running_string += chunk
+        if running_string.endswith("\n"):
+            yield running_string.strip()
+            running_string = ""
+
+    if running_string:
+        yield running_string.strip()

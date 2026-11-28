@@ -4,8 +4,166 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Document</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-color: hsl(0, 0%, 90%);
+    }
+
+    #quiz-container{
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem
+    }
+
+    .quiz-card {
+      border: 1px solid hsl(0, 0%, 70%);
+      width: 600px;
+      padding: 1rem;
+      border-radius: 0.5rem;
+
+      animation: fastFadeIn 0.2s ease-out;
+    }
+
+    .question-number {
+      margin: 0;
+      color: hsl(0, 0%, 50%);
+      font-style: italic;
+      font-weight: normal;
+    }
+
+    @keyframes fastFadeIn {
+      from {
+        opacity: 0;
+        filter: blur(10px)
+      }
+      to {
+        opacity: 1;
+        filter: blur(0px);
+      }
+    }
+
+    .options-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 0.5rem;
+      height: 150px;
+
+      & p {
+        transition: all 0.1s ease;
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border: 1px solid hsl(0, 0%, 70%);
+        border-radius: 0.5rem;
+        width: 100%;
+        height: 100%;
+      }
+    }
+  </style>
 </head>
 <body>
-  <h1>Hello, World!</h1>
+  <h1>Quiz <button onclick="fetchAI()">Generate quiz</button></h1>
+  <div id="quiz-container"></div>
+  <script>
+    const quizContainer = document.getElementById('quiz-container');
+
+    if(localStorage.getItem('quiz')){
+      const quiz = JSON.parse(localStorage.getItem('quiz'));
+      for(const question of quiz){
+        quizContainer.appendChild(makeQuizCard(question));
+      }
+    }
+
+    async function fetchAI(){
+      const quiz = []
+
+      const response = await fetch('http://localhost:8000/quiz', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ topic: "Italian common phrases" })
+      });
+
+      quizContainer.innerHTML = '';
+      const textDecoder = new TextDecoder();
+      for await (const chunk of response.body) {
+        console.log(textDecoder.decode(chunk));
+        decoded = JSON.parse(textDecoder.decode(chunk));
+        decoded.number = quiz.length + 1;
+        quizContainer.appendChild(makeQuizCard(decoded));
+        quiz.push(decoded);
+      }
+
+      localStorage.setItem('quiz', JSON.stringify(quiz));
+    }
+
+    function makeQuizCard(quizQuestion){
+      const question = quizQuestion.question;
+      const options = quizQuestion.options.sort(() => Math.random() - 0.5);
+      const correctAnswer = quizQuestion.correct_answer;
+      const questionNumber = quizQuestion.number;
+
+      const card = document.createElement('div');
+      card.classList.add('quiz-card');
+
+      const questionNumberText = document.createElement('h3');
+      questionNumberText.textContent = `Question ${questionNumber}`;
+      questionNumberText.classList.add('question-number');
+      card.appendChild(questionNumberText);
+
+      const questionText = document.createElement('h4');
+      questionText.textContent = question;
+      card.appendChild(questionText);
+      
+      const revealSubscribers = new Set();
+
+      const optionsContainer = document.createElement('div');
+      optionsContainer.classList.add('options-container');
+      
+      for (const option of options) {
+        const optionText = document.createElement('p');
+        optionText.textContent = option;
+        revealSubscribers.add((clickedAnswer) => {
+          if (option === correctAnswer) {
+              optionText.style.borderColor = 'hsl(120, 100%, 50%)'; // green
+              optionText.style.backgroundColor = 'hsl(120, 100%, 80%)'; // green
+          } else {
+            if(option === clickedAnswer){
+              optionText.style.borderColor = 'hsl(0, 100%, 50%)'; // red
+              optionText.style.backgroundColor = 'hsl(0, 100%, 80%)'; // red
+            }
+            else{
+              optionText.style.borderColor = 'hsl(0, 0%, 60%)'; // grey
+              optionText.style.backgroundColor = 'hsl(0, 0%, 80%)'; // grey
+              optionText.style.color = 'hsl(0, 0%, 60%)'; // grey
+            }
+          }
+        });
+        optionText.addEventListener('click', () => {
+          for (const subscriber of revealSubscribers) {
+            console.log(revealSubscribers);
+            subscriber(option);
+          }
+          revealSubscribers.clear();
+        });
+        optionsContainer.appendChild(optionText);
+      }
+      card.appendChild(optionsContainer);
+
+      return card;
+    }
+  </script>
 </body>
 </html>
