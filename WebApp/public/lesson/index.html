@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    #lesson-container{
+      width: 1000px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-color: hsl(0, 0%, 90%);
+    }
+
+    .Column {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 1rem;
+
+      &:has(> .Row){
+        border: 1px solid hsl(0, 0%, 80%);
+        border-radius: 0.5rem;
+        overflow: hidden;
+        padding: 0;
+        gap: 0 !important;
+      }
+
+      & > .Text:first-of-type{
+        font-family: 'Times New Roman', Times, serif;
+        font-weight: bold;
+        font-size: 1.5rem;
+        color: hsl(0, 0%, 25%);
+        font-style: italic;
+      }
+
+      & > .Row:first-of-type{
+        background-color: hsl(0, 0%, 85%);
+        color: hsl(0, 0%, 50%);
+        font-style: italic;
+      }
+    }
+
+    .Card {
+      width: 100%;
+      border: 1px solid hsl(0, 0%, 80%);
+      border-left: 1rem solid hsl(random(0, 360), 50%, 80%);
+      border-radius: 1rem;
+      overflow: hidden;
+      margin-bottom: 1rem;
+
+      .Column {
+        gap: 0.5rem;
+      }
+    }
+
+    .List {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      border: 1px solid hsl(0, 0%, 80%);
+      padding: 1rem;
+      border-radius: 0.5rem;
+    }
+
+    .Row {
+      display: flex;
+      flex-direction: row;
+      gap: 1rem;
+      justify-content: space-between;
+      align-items: center;
+      
+      background-color: hsla(0, 0%, 88%, mod(sibling-index(), 2));
+      
+      & > .Text{
+        padding: 0.5rem 1rem;
+      }
+    }
+
+    .Text {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      min-height: 1rem;
+    }
+
+    .ref {
+      &:not(:first-of-type){
+        display: none;
+      }
+      color: hsl(0, 0%, 50%);
+      position: relative;
+      
+      width: 100%;
+      padding-block: 5rem;
+      text-align: center;
+      
+      font-family: 'Lucida Console', Monaco, monospace;
+      font-style: italic;
+      font-weight: normal;
+
+      &::before{
+        content: "";
+        z-index: -1;
+        position: absolute;
+        inset: 0.5em;
+        border-radius: 0.5rem;
+        filter: blur(0.5em);
+        background: linear-gradient(90deg, hsl(0, 0%, 80%, 0), hsl(0, 0%, 80%), hsl(0, 0%, 90%, 0));
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <button id="generate-lesson-btn" onclick="generateLesson()">Generate Lesson</button>
+  <div id="lesson-container">
+  </div>
+  
+  <script>
+    const lessonContainer = document.getElementById('lesson-container');
+
+    async function generateLesson() {
+      const response = await fetch('http://localhost:8000/lesson/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+      })
+
+      var json = {}
+
+      const decoder = new TextDecoder();
+      var buffer = '';
+      for await (const chunk of response.body) {
+        const text = decoder.decode(chunk);
+        buffer += text;
+
+        valid = checkValidBrackets(buffer);
+
+        if(valid){
+          const [validated, remainder] = valid
+          const [assignment, data] = validated.replace(/(\<ui\>)|(\<\/ui\>)|(#.*\n)/g, '').trim().split('=');
+          const validChunk = data.replace(/\n/g, '').trim();
+          buffer = remainder;
+          
+          console.log(validated);
+          try {
+            const parsed = parse2(validChunk);
+            const replace = JSON.stringify({ref: assignment.trim()})
+
+            if(assignment.trim() === 'root'){
+              json[assignment.trim()] = parsed;
+            }else{
+              json = JSON.parse(JSON.stringify(json).replace(replace, JSON.stringify(parsed)));
+            }
+            if(json.root){
+              lessonContainer.innerHTML = toHTML(json.root);
+            }
+          }catch (error) {
+            console.error('Error parsing valid chunk:', error);
+          }
+
+          // console.log('Parsed:', json);
+        }
+      }
+
+      localStorage.setItem("json", JSON.stringify(json));
+      console.log(json, toHTML(json.root));
+    }
+
+    class Root {
+      type = 'root';
+      static create = () => new Root();
+
+      append(child) {
+        this.child = child;
+      }
+    }
+
+    class Card {
+      type = 'Card';
+
+      static create = () => new Card();
+      append(child) {
+        this.child = child;
+      }
+    }
+
+    class Column {
+      type = 'Column';
+      children = [];
+
+      static create = () => new Column();
+      append(child) {
+        this.children.push(child);
+      }
+    }
+
+    class Row extends Column {
+      type = 'Row';
+      static create = () => new Row();
+    }
+
+    class Text {
+      type = 'Text';
+      text = '';
+
+      static create = () => new Text();
+      append(text) {
+        this.text = text;
+      }
+    }
+
+    function toHTML(root){
+      if(typeof root === 'string'){
+        return `<p>${root}</p>`;
+      }else if(root.ref){
+        return `<div class="ref">${root.ref}...</div>`;
+      }else if(root.children){
+        return `<div class="${root.type}">${(root.children || []).map(child => toHTML(child) || '').join('')}</div>`;
+      }else if(root.child){
+        return `<div class="${root.type}">${toHTML(root.child) || ''}</div>`;
+      }else{
+        return `<p class="${root.type}">${(root.text || '').replace("\n", "<br>")}</p>`;
+      }
+    }
+
+    function parse2(str) {
+      const catalog = {
+        "Card": Card,
+        "Column": Column,
+        "Row": Row,
+        "Text": Text
+      };
+      let source = str.trim();
+      const assignment = source.match(/^[A-Za-z_$][\w$]*\s*=\s*/);
+      if (assignment) {
+        source = source.slice(assignment[0].length);
+      }
+
+      let index = 0;
+
+      function skipWhitespace() {
+        while (/\s/.test(source[index] || '') && index < source.length) {
+          index++;
+        }
+      }
+
+      function parseString() {
+        const quote = source[index++];
+        let value = '';
+
+        while (index < source.length) {
+          const char = source[index++];
+          if (char === quote) {
+            return value;
+          }
+          if (char === '\\' && index < source.length) {
+            const escaped = source[index++];
+            value += escaped === 'n' ? '\n' : escaped === 'r' ? '\r' : escaped === 't' ? '\t' : escaped;
+          } else {
+            value += char;
+          }
+        }
+
+        throw new SyntaxError('Unterminated string');
+      }
+
+      function parseList(opening, closing) {
+        index++;
+        const values = [];
+        skipWhitespace();
+
+        while (source[index] !== closing) {
+          if (index >= source.length) {
+            throw new SyntaxError(`Expected '${closing}'`);
+          }
+
+          values.push(parseValue());
+          skipWhitespace();
+
+          if (source[index] === ',') {
+            index++;
+            skipWhitespace();
+          } else if (source[index] !== closing) {
+            throw new SyntaxError(`Expected ',' or '${closing}'`);
+          }
+        }
+
+        index++;
+        return values;
+      }
+
+      function createComponent(type, args) {
+        const Component = catalog[type];
+        const component = Component
+          ? Component.create()
+          : {
+              type,
+              children: [],
+              append(child) {
+                this.children.push(child);
+              }
+            };
+        const values = args.length === 1 && Array.isArray(args[0]) ? args[0] : args;
+
+        for (const value of values) {
+          component.append(value);
+        }
+
+        return component;
+      }
+
+      function parseValue() {
+        let value = parsePrimary();
+        skipWhitespace();
+
+        while (source[index] === '+') {
+          index++;
+          const next = parsePrimary();
+          if (typeof value !== 'string' || typeof next !== 'string') {
+            throw new SyntaxError('String concatenation requires string operands');
+          }
+          value += next;
+          skipWhitespace();
+        }
+
+        return value;
+      }
+
+      function parsePrimary() {
+        skipWhitespace();
+        const char = source[index];
+
+        if (char === '[') {
+          return parseList('[', ']');
+        }
+        if (char === '"' || char === "'") {
+          return parseString();
+        }
+        if (char === '(') {
+          return parseList('(', ')');
+        }
+
+        const start = index;
+        while (index < source.length && !/[\s()[\],+]/.test(source[index])) {
+          index++;
+        }
+        if (start === index) {
+          throw new SyntaxError(`Unexpected character '${char ?? ''}'`);
+        }
+
+        const name = source.slice(start, index);
+        skipWhitespace();
+
+        if (source[index] !== '(') {
+          if (name === 'true') return true;
+          if (name === 'false') return false;
+          if (name === 'null') return null;
+          if (/^-?\d+(\.\d+)?$/.test(name)) return Number(name);
+          return { ref: name };
+        }
+
+        const args = parseList('(', ')');
+        return createComponent(name, args);
+      }
+
+      const result = parseValue();
+      skipWhitespace();
+      if (index !== source.length) {
+        throw new SyntaxError(`Unexpected input at position ${index}`);
+      }
+
+      return result;
+    }
+
+    function checkValidBrackets(str){
+      const stack = [];
+      const bracketPairs = {
+        '(': ')',
+        '{': '}',
+        '[': ']'
+      };
+      const allowedChars = ['(', ')', '{', '}', '[', ']'];
+      var anyOpened = false;
+
+      if(![...str].some(char => allowedChars.includes(char))){
+        return null;
+      }
+
+      for (let i = 0; i < str.length; i++) {
+        const char = str[i];
+        if (bracketPairs[char]) {
+          stack.push(char);
+          anyOpened = true;
+        } else if (Object.values(bracketPairs).includes(char)) {
+          const lastBracket = stack.pop();
+          if (bracketPairs[lastBracket] !== char) {
+            return null;
+          }
+        }
+        
+        if (stack.length === 0 && anyOpened) {
+          console.log('Early stop:', {char, ith: str.charAt(i), left: str.slice(0, i+1), right: str.slice(i+1)});
+          return [str.slice(0, i+1), str.slice(i+1)];
+        }
+      }
+
+      if(stack.length !== 0){
+        return null;
+      }
+
+      console.log('Valid brackets found:', str);
+      return [str, ''];
+    }
+    
+
+    lessonContainer.innerHTML = toHTML(JSON.parse(localStorage.getItem("json")).root );
+  </script>
+</body>
+</html>

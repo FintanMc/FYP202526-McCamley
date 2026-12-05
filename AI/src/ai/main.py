@@ -1,10 +1,12 @@
 import json
 
 from ai.AI_models.AI_Model import OllamaModel
+from ai.Agent.create_lesson import create_lesson
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+import uvicorn
 
 app = FastAPI()
 
@@ -53,10 +55,20 @@ async def generate(req: QuizRequest):
         {\"question\": string, \"options\": string[], \"correct_answer\": string}
         """
     }):
-        running_string += chunk
+        parsed = json.loads(chunk)
+        running_string += chunk["response"]
         if running_string.endswith("\n"):
             yield running_string.strip()
             running_string = ""
 
     if running_string:
         yield running_string.strip()
+
+@app.post("/lesson/", response_class=StreamingResponse)
+async def create_lesson_call():
+    for chunk in create_lesson({
+        "title": "Ciao! Come stai?",
+        "topic": "Basic greetings and introductions in Italian",
+        "goal": "Learn the basics of Italian language"
+    }):
+        yield chunk
