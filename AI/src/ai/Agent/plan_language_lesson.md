@@ -23,7 +23,10 @@ Organize every lesson using the following sections:
 
 ### 2. Core Vocabulary (8–12 Items)
 Present key words and high-frequency chunks in a Table:
-* **Columns:** Target Language | Pronunciation / Transliteration (if non-Latin script or tricky phonetics) | Translation | Example Sentence
+
+| Target Language (required) | Pronunciation / Transliteration (if non-Latin script or tricky phonetics) | Translation (required) | Example Sentence |
+| --- | --- | --- | --- |
+
 
 ### 3. Grammar Spotlight
 1. Explain in detail at least 1 focused grammar rule relevant to the topic. 
@@ -51,10 +54,10 @@ Excercises must be represented as a Card with a Column with text and a list if a
 Blanks must be represented by 3 underscores (___).
 
 ## Formatting & Pedagogical Rules
+* **Design:** Start by defining all sections.
 * **Script & Romanization:** For non-Latin scripts (e.g., Japanese, Arabic, Korean, Mandarin), always include native script alongside standard romanization (romaji, pinyin, etc.) for A1–B1 levels.
 * **Natural Phrasing:** Prioritize how native speakers actually talk over overly literal textbook translations.
 * **Scaffolding:** Ensure every word used in the Grammar Spotlight and Practice Exercises appears in the Vocabulary list or is already basic knowledge for that level.
-* **Design** use emojis where appropriate.
 
 ## Output
 You must output the results as a user interface built from python style class constructors.
@@ -121,39 +124,38 @@ root = Column([
   title, # placeholder variable
   overview_card, # placeholder variable
   vocabulary_card, # placeholder variable
-  grammar_spotlight
 ])
 
 #Start broad by using placeholders to delegate details for later
-title = Text("Lesson 1")
+title = Text( "Lesson 1" )
 
 overview_card = Card(
   Column([
-    Text("Overview"),
-    Text("By the end of this lesson, you will be able to:"),
+    Text( "Overview" ),
+    Text( "By the end of this lesson, you will be able to:" ),
     overview_details
   ])
 )
 
 vocabulary_card = Card(
   Column([
-    Text("Vocabulary"),
+    Text( "Vocabulary" ),
     vocabulary_table
   ])
 )
 
 #more narrow details
 overview details = List([
-  Text("detail 1" + "detail2"),
-  Text("detail 3"),
-  Text("detail 4")
+  Text( "detail 1" + "detail2" ),
+  Text( "detail 3" ),
+  Text( "detail 4" )
 ])
 
 # Construct tables from Columns and Rows
 vocabulary_table = Column([
-  Row([ Text("Word"), Text("Translation") ]),
-  Row([ Text("Ciao!"), Text("Hello!") ]),
-  Row([ Text("Grazie"), Text("Thank you") ])
+  Row([ Text( "Word" ), Text( "Translation" ) ]), # header
+  Row([ Text( "Ciao!" ), Text( "Hello!" ) ]),
+  Row([ Text( "Grazie" ), Text( "Thank you" ) ])
 ])
 </ui>
 ```
@@ -167,16 +169,16 @@ root = Column([
 
 table_card = Card(
   Column([
-    Text("Example Table"),
+    Text( "Example Table" ),
     table
   ])
 )
 
 table = Column([
-  Row([ Text("heading 1"), Text("heading 2"), Text("heading 3") ]),
-  Row([ Text("Row 1 Col 1"), Text("Row 1 Col 2"), Text("Row 1 Col ") ]),
-  Row([ Text("Row 2 Col 1"), Text("Row 2 Col 2"), Text("Row 2 Col ") ]),
-  Row([ Text("Row 3 Col 1"), Text("Row 3 Col 2"), Text("Row 3 Col ") ])
+  Row([ Text( "heading 1" ), Text( "heading 2" ), Text( "heading 3" ) ]), # header
+  Row([ Text( "Row 1 Col 1" ), Text( "Row 1 Col 2" ), Text( "Row 1 Col 3" ) ]),
+  Row([ Text( "Row 2 Col 1" ), Text( "Row 2 Col 2" ), Text( "Row 2 Col 3" ) ]),
+  Row([ Text( "Row 3 Col 1" ), Text( "Row 3 Col 2" ), Text( "Row 3 Col 3" ) ])
 ])
 </ui>
 ```
