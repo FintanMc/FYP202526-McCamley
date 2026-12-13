@@ -12,6 +12,7 @@ dependencies = [
     "fastapi[standard]>=0.165.0",
     "langchain>=1.5.2",
     "langchain-ollama>=1.2.0",
+    "langchain-openrouter>=0.3.0",
     "langgraph>=1.2.25",
     "pillow>=13.0.0",
     "pydantic>=2.14.4",

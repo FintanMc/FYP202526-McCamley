@@ -3,14 +3,19 @@ import json
 from pathlib import Path
 
 from a2ui.utils import RendererState
+from langchain_openrouter import ChatOpenRouter
 from langchain_protocol import Annotated, Message, TypedDict
 from langchain_ollama import ChatOllama
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import StateGraph, START, END, add_messages
 
-llm = ChatOllama(
-    model="gemma4:e2b",
-    temperature=0,
+# llm = ChatOllama(
+#     model="gemma4:e2b",
+#     temperature=0,
+# )
+
+llm = ChatOpenRouter(
+  model="nvidia/nemotron-3-ultra-550b-a55b:free",
 )
 
 class LessonState(TypedDict):
@@ -31,7 +36,8 @@ def plan_lesson (state: LessonState):
     messages = [
        AIMessage(content=skill),
        HumanMessage(content=json.dumps({
-            "language": "Italian",
+            "base_language": "English",
+            "target_language": "Italian",
             "proficiency_level": "A1",
             "title": title,
             "topic": topic,

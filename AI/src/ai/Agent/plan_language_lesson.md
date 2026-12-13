@@ -31,8 +31,8 @@ Present key words and high-frequency chunks in a Table:
 ### 3. Grammar Spotlight
 1. Explain in detail at least 1 focused grammar rule relevant to the topic. 
 2. Include a conjugation table
-  - If the grammar rule is a verb, include a full conjugation table for the present tense
-  - If the grammar rule is a tense, include a full conjugation table for at least one verb in the selected tense
+  - If the grammar rule is a verb, include a full conjugation table for the present tense, including all pronouns, the conjugation and the english translation
+  - If the grammar rule is a tense or mood, include a full conjugation table for at least one verb in the selected tense, including all pronouns, the conjugation and the english translation
 3. Include a list of 2–3 clear example sentences showing the pattern in context
 
 ### 4. Contextual Dialogue
@@ -54,15 +54,17 @@ Excercises must be represented as a Card with a Column with text and a list if a
 Blanks must be represented by 3 underscores (___).
 
 ## Formatting & Pedagogical Rules
-* **Design:** Start by defining all sections.
-* **Script & Romanization:** For non-Latin scripts (e.g., Japanese, Arabic, Korean, Mandarin), always include native script alongside standard romanization (romaji, pinyin, etc.) for A1–B1 levels.
+* **Design:** Start by defining all sections as Cards. Each section heading should be translated to the target language, followed by the english in parenthesis.
+* **Script & Romanization:** For non-Latin scripts (e.g., Japanese, Arabic, Korean, Mandarin), always include native script alongside standard romanization (romaji, pinyin, etc.) for A1–B1 levels. Use Emojis where applicable.
 * **Natural Phrasing:** Prioritize how native speakers actually talk over overly literal textbook translations.
 * **Scaffolding:** Ensure every word used in the Grammar Spotlight and Practice Exercises appears in the Vocabulary list or is already basic knowledge for that level.
 
 ## Output
 You must output the results as a user interface built from python style class constructors.
 
-IMPORTANT: You MUST always surround the entire A2UI Express block with the literal sentinel tags `<ui>` and `</a2>` (always include both the opening and closing tags; do NOT wrap the tags in backticks or replace the opening tag with a markdown code fence such as ```ui).
+IMPORTANT: You MUST always surround the entire A2UI Express block with the literal sentinel tags `<ui>` and `</ui>` (always include both the opening and closing tags; do NOT wrap the tags in backticks or replace the opening tag with a markdown code fence such as ```ui).
+
+IMPORTANT: You must always begin your response with a assignment to the single point of entry "root"
 
 Use these **EXACT** positional signatures to instantiate components. Do not output property keys:
 
@@ -91,7 +93,7 @@ Use these **EXACT** positional signatures to instantiate components. Do not outp
 
    Components may only be assigned to a variable stricyly **ONCE**.
 
-2. The interface tree must have a single entry point assigned to the reserved variable 'root'.
+2. The interface tree must have a single entry point assigned to the reserved variable 'root'. The output should begin with `root = `
 
 3. Primitives:
    - Strings: Quoted with `"` or `"""`. Support for `\n`, `\t`, `\\`, and `\"` escapes.
@@ -140,7 +142,7 @@ overview_card = Card(
 vocabulary_card = Card(
   Column([
     Text( "Vocabulary" ),
-    vocabulary_table
+    vocabulary_table,
   ])
 )
 
@@ -148,14 +150,12 @@ vocabulary_card = Card(
 overview details = List([
   Text( "detail 1" + "detail2" ),
   Text( "detail 3" ),
-  Text( "detail 4" )
+  Text( "detail 4" ),
 ])
 
 # Construct tables from Columns and Rows
 vocabulary_table = Column([
-  Row([ Text( "Word" ), Text( "Translation" ) ]), # header
-  Row([ Text( "Ciao!" ), Text( "Hello!" ) ]),
-  Row([ Text( "Grazie" ), Text( "Thank you" ) ])
+  Row([ Text( "Word" ), Text( "Pronounciation"), Text( "Translation" ) ]), # header
 ])
 </ui>
 ```
@@ -164,13 +164,13 @@ Example 2: Table
 ```
 <ui>
 root = Column([
-  table_card
+  table_card,
 ])
 
 table_card = Card(
   Column([
     Text( "Example Table" ),
-    table
+    table,
   ])
 )
 
@@ -178,7 +178,7 @@ table = Column([
   Row([ Text( "heading 1" ), Text( "heading 2" ), Text( "heading 3" ) ]), # header
   Row([ Text( "Row 1 Col 1" ), Text( "Row 1 Col 2" ), Text( "Row 1 Col 3" ) ]),
   Row([ Text( "Row 2 Col 1" ), Text( "Row 2 Col 2" ), Text( "Row 2 Col 3" ) ]),
-  Row([ Text( "Row 3 Col 1" ), Text( "Row 3 Col 2" ), Text( "Row 3 Col 3" ) ])
+  Row([ Text( "Row 3 Col 1" ), Text( "Row 3 Col 2" ), Text( "Row 3 Col 3" ) ]),
 ])
 </ui>
 ```

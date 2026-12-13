@@ -1,5 +1,6 @@
-import { createElement, Suspense, use, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { cloneElement, createElement, Suspense, useCallback, useDeferredValue, useEffect, useState } from "react";
 import type { Route } from "./+types/home";
+import { UIBuilderService } from "../service/UIBuilderService";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -10,16 +11,27 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Home() {
   const [root, setRoot] = useState<React.JSX.Element | null>(null);
+  const [aiResponse, setAiResponse] = useState<string>("");
+  var airesponse = ""
+  const updateAIResponse = useCallback((response: string) => {
+    airesponse += response;
+    setAiResponse(airesponse);
+  }, [aiResponse]);
+
   const handleClick = useCallback(() => {
-    var isRootNull = root === null;
-    getValidChunks((chunk) => {
-      console.log("Received chunk:", chunk);
-      if(isRootNull) {
-        setRoot(chunk);
-        isRootNull = false;
-      }
+    // var isRootNull = root === null;
+    // getValidChunks((chunk) => {
+    //   console.log("Received chunk:", chunk);
+    //   if(isRootNull) {
+    //     setRoot(chunk);
+    //     isRootNull = false;
+    //   }
+    // }, updateAIResponse);
+    UIBuilderService.getLesson((root) => {
+      console.log("Received root:", root);
+      setRoot(root);
     })
-  }, []);
+  }, [aiResponse, root]);
 
   useEffect(() => {
     // const refQueue = new Set<{name: string, res: (component: React.JSX.Element) => void}>();
@@ -29,15 +41,15 @@ export default function Home() {
   }, []);
 
   return <div>
-    Welcome to the Home Page
-    <button onClick={handleClick}>Click me</button>
+    <button onClick={handleClick}>Generate Lesson</button>
+    <p className="AIResponse">{aiResponse}</p>
     <div className="Lesson">
       {root}
     </div>
   </div>;
 }
 
-async function getValidChunks(onChunkOut: (chunk: React.JSX.Element) => void) {
+async function getValidChunks(onChunkOut: (chunk: React.JSX.Element) => void, updateAIResponse: (response: string) => void) {
   const response = await fetch("http://localhost:8000/lesson", {
     method: "POST",
     headers: {
@@ -60,6 +72,7 @@ async function getValidChunks(onChunkOut: (chunk: React.JSX.Element) => void) {
 
     for await (const chunk of body) {
       const text = decoder.decode(chunk)
+      updateAIResponse(text)
 
       buffer = splitValidCode(buffer + text, onValidCode)
     }
@@ -125,8 +138,15 @@ function splitValidCode(str: string, onChunk: (chunk: string) => void): string {
 }
 
 function Column(args: any) {
-  const [ children ] = Object.values(args);
-  return createElement("div", { className: "Column" }, ...children as any[]);
+  const [ children ] = Object.values(args) as any[];
+  const columnChildren = children.map((child: any, index: number) => {
+    console.log("Column child:", child, index);
+    if(index == 0){
+      return cloneElement(child, { className: "Heading" })
+    }
+    return child;
+  });
+  return createElement("div", { className: "Column" }, ...columnChildren as any[]);
 }
 
 function Row(args: any) {
@@ -141,8 +161,9 @@ function Card(args: any) {
 }
 
 function Text(args: any) {
-  const [ text ] = Object.values(args);
-  return createElement("p", { className: "Text" }, text as string);
+  const { className = "Text", ...textArgs } = args;
+  const [text] = Object.values(textArgs);
+  return createElement("span", { className: "Text" }, text as string);
 }
 
 function List(args: any) {
@@ -153,7 +174,7 @@ function List(args: any) {
 function Ref({ name, promise }: { name: string; promise: Promise<React.JSX.Element> }) {
   const deferred = useDeferredValue(promise);
 
-  return <Suspense fallback={<div className="Ref">{name.replace(/[_]/g, " ")}</div>}>
+  return <Suspense fallback={<div className="Ref">{name.replace(/[_-]/g, " ")}</div>}>
     {deferred}
   </Suspense>
 }

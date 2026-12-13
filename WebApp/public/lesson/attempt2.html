@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+
+  <style>
+    *{
+      white-space: pre-wrap;
+      box-sizing: border-box;
+    }
+
+    #other-container {
+      position: absolute;
+      right: 30rem;
+      top: 0;
+      min-width: 30rem;
+    }
+
+    .card {
+      border: 1px solid black;
+      padding: 10px;
+      margin: 10px 0;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .row {
+      display: flex;
+      flex-direction: row;
+      justify-content: left;
+      align-items: center;
+
+      & > * {
+        width: 100%;
+        height: 100%;
+        text-align: center;
+      }
+    }
+
+    .ref{
+      color: grey;
+      width: 100%;
+      text-align: center;
+      padding: 1rem;
+      background-color: #f0f0f0;
+    }
+
+
+  </style>
+</head>
+<body>
+    <button id="generate-lesson-btn" onclick="generateLesson()">Generate Lesson</button>
+    <div id="lesson-container"></div>
+    <div id="other-container"></div>
+
+    <script>
+      const lessonContainer = document.getElementById('lesson-container');
+      const otherContainer = document.getElementById('other-container');
+
+      async function generateLesson() {
+        const text = `root = Column([
+          Text("Welcome to the lesson!"),
+          card_1,
+          card_2,
+          card_3
+        ])
+
+        card_1 = Card(Column([
+          Text("This is card 1"),
+          row_1
+        ]))
+
+        card_2 = Card(Column([
+          Text("This is card 2"),
+          list_1
+        ]))
+
+        card_3 = Card(Column([
+          Text("This is card 3"),
+          row_2,
+          list_2
+        ]))
+
+        list_1 = List([
+          Text("Item 1"),
+          Text("Item 2"),
+          Text("Item 3")
+        ])
+
+        row_1 = Row([
+          Text("Row 1, Column 1"),
+          Text("Row 1, Column 2")
+        ])
+
+        row_2 = Row([
+          Text("Row 2, Column 1"),
+          Text("Row 2, Column 2")
+        ])
+
+        list_2 = List([
+          Text("Item A"),
+          Text("Item B"),
+          Text("Item C")
+        ])
+        `
+
+        lessonContainer.innerHTML = '';
+
+        var buffer = ''
+        let i = 0;
+        const state = {stack: [], objects: [], varPoiner: ""};
+        while (i < text.length) {
+          const chunk = text.slice(i, i + 4); // Adjust chunk size as needed
+          i += 4;
+
+          lessonContainer.innerHTML += chunk;
+
+          buffer = parseBuffer(chunk, buffer, state);
+
+          otherContainer.innerHTML = decodeState(state);
+
+          await new Promise(resolve => setTimeout(resolve, 20)); // Simulate delay
+        }
+        console.log('Final state:', state);
+      }
+
+      function parseBuffer(chunk, buffer, state) {
+
+        for(let i = 0; i < chunk.length; i++) {
+          const char = chunk[i];
+          const lastItem = state.stack[state.stack.length - 1];
+
+          if (char === '=') {
+            state.varPoiner = buffer.trim();
+            buffer = '';
+          }
+          else if (char === '(') {
+            const object = {fn: buffer.trim(), args: []};
+            if (lastItem?.object) {
+              if (Array.isArray(lastItem.object)) {
+                lastItem.object.push(object);
+              } else {
+                lastItem.object.args.push(object);
+              }
+            }
+            if (state.varPoiner) {
+              state.objects.push({name: state.varPoiner, object});
+              state.varPoiner = '';
+            }
+            state.stack.push({char, object});
+
+            buffer = '';
+          }
+          else if (char === ')') {
+            state.stack.pop();
+            buffer = '';
+          }
+          else if (char === '[') {
+            state.stack.push({char, object: lastItem?.object.args});
+            buffer = '';
+          }
+          else if (char === ']') {
+            state.stack.pop();
+            buffer = '';
+          }
+          else if ([',', '\n'].includes(char)) {
+            if (lastItem?.object?.args) {
+              lastItem.object.args.push(buffer.trim());
+            }
+            else if (buffer.trim() && Array.isArray(lastItem?.object)) {
+              lastItem.object.push({ref: buffer.trim()});
+            }
+            buffer = '';
+          }
+          else if (["\"", "\'"].includes(char)) {
+            if(buffer.trim()) {
+              if (lastItem?.object?.fn == "Text") {
+                lastItem.object.args[0] = buffer.trim();
+              }
+            }
+          }
+          else{
+            buffer += char;
+          }
+        }
+        return buffer;
+      }
+
+      function decodeState(state) {
+        const catalog = {
+          "Card": (args) => `<div class="card">${args.join('')}</div>`,
+          "Column": (args) => `<div class="column">${args.join('')}</div>`,
+          "Row": (args) => `<div class="row">${args.join('')}</div>`,
+          "List": (args) => `<ul class="list">${args.map(item => `<li>${item}</li>`).join('')}</ul>`,
+          "Text": (args) => `<p class="text">${args[0] || ''}</p>`,
+        };
+
+        function decodeObject(object) {
+          if (typeof object === 'string') {
+            return object;
+          }
+          if(object.ref) {
+            console.log('Decoding reference:', object.ref);
+            const refObject = state.objects.find(obj => obj.name === object.ref);
+            if (refObject) {
+              return decodeObject(refObject.object);
+            }
+            return `<span class="ref">${object.ref}</span>`;
+          }
+          const decodedArgs = object.args.map(arg => decodeObject(arg));
+          return catalog[object.fn](decodedArgs);
+        }
+
+        return decodeObject(state.objects.find(obj => obj.name === 'root')?.object || '');
+      }
+
+      
+    </script>
+</body>
+</html>

@@ -1,33 +1,92 @@
 @import "tailwindcss";
 
+.Column, .Row, .Text, .List, .Card{
+  &:first-child {
+    margin-top: 0 !important;
+  }
+  &:last-child {
+    margin-bottom: 0 !important;
+  }
+}
+
+body{
+  --hue: 20;
+  background-size: 10px 10px;
+  background-color: hsl(var(--hue), 30%, 5%);
+  color: hsl(var(--hue), 30%, 80%);
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.fadeIn {
+  opacity: 0;
+  animation: fadeIn 0.2s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.AIResponse {
+  white-space: pre-wrap;
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  max-width: 20rem;
+  font-size: 0.8rem;
+  z-index: 100;
+}
+
 .Lesson {
+  flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 1rem;
   width: 70rem;
   margin-inline: auto;
-  min-height: 100vh;
+  margin-block: 2rem;
 }
 
 .Card {
-  padding: 1rem;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 1rem;
-
-  background-size: 2rem 2rem;
-  background-image: 
-    linear-gradient(to right, hsl(0, 0%, 95%) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(0, 0%, 95%) 1px, transparent 1px),
-    linear-gradient(to top, white)
-  ;
-  background-position: 1rem 1rem;
+  padding: 1rem 2rem;
+  border: 1px solid hsl(var(--hue), 30%, 15%);
+  border-radius: 2rem;
+  backdrop-filter: blur(5px);
+  margin-block: 1rem;
+  corner-shape: squircle;
 }
 
 .Column {
-  @apply flex flex-col;
+  /* @apply flex flex-col; */
+  display: grid;
+  grid-template-rows: auto;
+  grid-template-columns: subgrid;
 
-  gap: 1em;
+  margin-block: 2rem;
+
+  & > .Text:first-child {
+    font-weight: bold;
+    font-size: 2rem;
+    font-family: Georgia, serif;
+    color: hsl(var(--hue), 80%, 60%);
+  }
+
+  & > .Row:first-child {
+    font-weight: light;
+    font-size: 2rem;
+    font-style: italic;
+    font-family: Georgia, serif;
+    opacity: 0.5;
+  }
 }
 
 .Row {
@@ -39,7 +98,7 @@
 
   padding: 1rem 0.5rem;
   align-items: center;
-  background-color: rgba(0, 0, 0, calc(mod(sibling-index(), 2) * 0.05));
+  background-color: hsla(var(--hue), 30%, 50%, calc(mod(sibling-index(), 2) * 0.05));
 
   & > * {
     width: 100%;
@@ -48,26 +107,44 @@
 }
 
 .Text {
-  @apply text-lg;
-  line-height: 1;
+  @apply text-base;
 }
 
 .List {
-  @apply list-disc pl-6;
+  @apply pl-6;
+  display: flex;
+  flex-direction: column;
 }
 
 .Ref {
+  height: 100%;
   opacity: 0.5;
   background: linear-gradient(to right, 
-  rgba(0, 0, 0, 0.2) 1%,
-    rgba(0, 0, 0, 0),
-    rgba(0, 0, 0, 0.2)
+    hsla(var(--hue), 30%, 25%) 1%,
+    transparent,
+    hsla(var(--hue), 30%, 25%)
   );
   border-radius: 0.5rem;
-  border: 1px solid rgba(0, 0, 0, 0.2);
+  border: 1px solid hsl(var(--hue), 30%, 25%);
   padding: 0.5rem;
+  height: 5rem;
   background-size: 200% 100%;
   animation: shimmer 1s infinite linear;
+  backdrop-filter: blur(5px);
+  text-transform: uppercase;
+  font-size: 0.8rem;
+
+  &::after {
+    --dot-size: 0.1rem;
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-size: calc(var(--dot-size) / 0.2) calc(var(--dot-size) / 0.2);
+    background-image: radial-gradient(circle, hsla(var(--hue), 30%, 75%, 0.2) 20%, transparent 20%);
+    background-position: calc(--dot-size * 0.5) calc(--dot-size * 0.5);
+    border-radius: inherit;
+    pointer-events: none;
+  }
 }
 
 @keyframes shimmer {
@@ -77,4 +154,13 @@
   100% {
     background-position: -100%;
   }
+}
+
+.Button {
+  padding: 0.5rem 1rem;
+  border: 1px solid hsl(var(--hue), 60%, 60%);
+  border-radius: 0.5rem;
+  background-color: hsla(var(--hue), 60%, 20%, 0.5);
+  color: hsl(0, 0%, 80%);
+  cursor: pointer;
 }
